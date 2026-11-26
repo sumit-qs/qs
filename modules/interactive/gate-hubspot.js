@@ -37,9 +37,6 @@ import { getStoredUtms, UTM_KEYS } from "../hubspot/utm-capture.js";
 //                  data-require-work-email="false"
 //                  data-consent-countries=""></div>
 //
-//   data-consent-countries  empty (default) = consent checkbox always shown and
-//                           always required. Set to "Italy,France" to switch to
-//                           the conditional behaviour in §4 of the spec.
 //   data-require-work-email "true" blocks free email domains client-side.
 //                           Default false — §4 allows personal domains.
 //   extra download buttons  -> any element with [qs-gate-download].
@@ -55,8 +52,8 @@ export function functionHubspotGate() {
     region: 'eu1',
   };
 
-  const CONSENT_TEXT = 'I agree to receive relevant communications from QS.';
-  const PROCESS_TEXT = 'By submitting this form, you agree to receive relevant emails from QS. You can unsubscribe anytime.';
+  const PROCESS_TEXT = 'By completing this form, you\'ll receive email updates with insights, advice and information from QS. You can unsubscribe at any time. Learn more in our Privacy Policy.';
+  const PRIVACY_POLICY_URL = 'https://www.qs.com/our-privacy-policy-statement-get-in-touch-with-us/';
 
   const NAME_RE = /^[A-Za-z\s\-']+$/;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -86,8 +83,6 @@ export function functionHubspotGate() {
   const region = mount.getAttribute('data-region') || DEFAULTS.region;
   const subscriptionTypeId = parseInt(mount.getAttribute('data-subscription-type-id'), 10);
   const requireWorkEmail = mount.getAttribute('data-require-work-email') === 'true';
-  const consentCountries = (mount.getAttribute('data-consent-countries') || '')
-    .split(',').map((c) => c.trim()).filter(Boolean);
 
   const endpoint = `https://api-${region}.hsforms.com/submissions/v3/integration/submit/${portalId}/${formId}`;
 
@@ -134,14 +129,9 @@ export function functionHubspotGate() {
       </div>
 
       <div class="qs-gate-hs-footer">
-        <div class="qs-gate-hs-field qs-gate-hs-consent-field" data-field="consent" hidden>
-          <label class="qs-gate-hs-consent">
-            <input type="checkbox" id="qs-gate-hs-consent" name="consent">
-            <span class="qs-gate-hs-consent-box" aria-hidden="true"></span>
-            <span class="qs-gate-hs-consent-text">${CONSENT_TEXT}<span class="qs-gate-hs-req">*</span></span>
-          </label>
-          <span class="qs-gate-hs-error" aria-live="polite"></span>
-        </div>
+        <p class="qs-gate-hs-consent-text">
+          By completing this form, you'll receive email updates with insights, advice and information from QS. You can unsubscribe at any time. Learn more in our <a href="${PRIVACY_POLICY_URL}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+        </p>
 
         <div class="qs-gate-hs-actions">
           <button type="button" class="qs-gate-hs-submit">Submit</button>
@@ -157,33 +147,11 @@ export function functionHubspotGate() {
     lastname: root.querySelector('#qs-gate-hs-lastname'),
     email: root.querySelector('#qs-gate-hs-email'),
     country: root.querySelector('#qs-gate-hs-country'),
-    consent: root.querySelector('#qs-gate-hs-consent'),
   };
-  const consentField = root.querySelector('.qs-gate-hs-consent-field');
   const button = root.querySelector('.qs-gate-hs-submit');
   const msg = root.querySelector('.qs-gate-hs-msg');
 
-  // ---- consent visibility ---------------------------------------------------
-  // Default: always shown, always required. With data-consent-countries set,
-  // it appears only for those countries (§4 Italy / France behaviour).
-  const consentApplies = () => !consentCountries.length
-    || consentCountries.indexOf(els.country.value) !== -1;
-
-  const syncConsentVisibility = () => {
-    const show = consentApplies();
-    consentField.hidden = !show;
-    if (!show) {
-      els.consent.checked = false;
-      setError('consent', '');
-    }
-  };
-  consentField.hidden = false;
-  syncConsentVisibility();
-  els.country.addEventListener('change', syncConsentVisibility);
-
   // ---- validation -----------------------------------------------------------
-  // Function declaration, not a const — syncConsentVisibility() above runs
-  // before this point in source order and must be able to call it.
   function setError(name, text) {
     const wrap = root.querySelector(`[data-field="${name}"]`);
     if (!wrap) return;
@@ -218,7 +186,6 @@ export function functionHubspotGate() {
       lastname: els.lastname.value.trim(),
       email: els.email.value.trim(),
       country: els.country.value,
-      consent: els.consent.checked,
     };
     let ok = true;
 
@@ -235,10 +202,6 @@ export function functionHubspotGate() {
     }
 
     if (!values.country) { setError('country', 'Please select your country.'); ok = false; }
-
-    if (consentApplies() && !values.consent) {
-      setError('consent', 'Please tick the box to continue.'); ok = false;
-    }
 
     return ok ? values : null;
   };
@@ -340,13 +303,10 @@ export function functionHubspotGate() {
     const hutk = getCookie('hubspotutk');
     if (hutk) payload.context.hutk = hutk;
 
-    if (subscriptionTypeId && consentApplies()) {
-      payload.legalConsentOptions.consent.communications = [{
-        value: !!values.consent,
-        subscriptionTypeId,
-        text: CONSENT_TEXT,
-      }];
-    }
+    // No checkbox — submission itself implies consent to process.
+    // subscriptionTypeId is intentionally omitted: without an explicit opt-in
+    // checkbox we cannot record a communications subscription against GDPR.
+    // If Periti require a subscription recorded, re-introduce the checkbox.
 
     return payload;
   };
@@ -414,5 +374,5 @@ export function functionHubspotGate() {
     }
   });
 
-  log('ready', { endpoint, subscriptionTypeId, requireWorkEmail, consentCountries });
+  log('ready', { endpoint, subscriptionTypeId, requireWorkEmail });
 }

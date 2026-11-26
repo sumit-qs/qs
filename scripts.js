@@ -74,7 +74,7 @@ import { functionUtmCapture } from './modules/hubspot/utm-capture.js';
 
 
 document.addEventListener("DOMContentLoaded", function () {
-  console.log("## [Conference Navigation Fix V01] ##"); // ADD THIS LINE
+  console.log("## [Softgate/gate-hubspot privacy note V01] ##"); // ADD THIS LINE
 
   gsap.registerPlugin(
     ScrollTrigger,
