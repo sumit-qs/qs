@@ -41,7 +41,7 @@ import { getStoredUtms, UTM_KEYS } from "../hubspot/utm-capture.js";
 //                           Default false — §4 allows personal domains.
 //   extra download buttons  -> any element with [qs-gate-download].
 export function functionHubspotGate() {
-  const GATE_SELECTOR = '.qs-gate.is-hubspot';
+  const GATE_SELECTOR = '.qs-gate.is-hubspot:not(.is-qsim)';
   const MOUNT_SELECTOR = '[qs-hsform="gate"]';
   const EXTRA_DOWNLOAD_SELECTOR = '[qs-gate-download]';
   const REPORT_FIELD = 'softgate_report'; // rename if Periti finalise a different internal name
