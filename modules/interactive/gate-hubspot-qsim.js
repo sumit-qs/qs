@@ -1,3 +1,4 @@
+import { ScrollTrigger } from "gsap/all";
 import { getStoredUtms, UTM_KEYS } from "../hubspot/utm-capture.js";
 
 // QSIM softgate — custom frontend + HubSpot Forms API.
@@ -280,12 +281,56 @@ function runQsimGate() {
     return ok ? values : null;
   };
 
+  // ---- touch scrolling inside the panel -------------------------------------
+  // config/nativescroll.js calls ScrollTrigger.normalizeScroll(true) whenever
+  // its UA test matches — which is true on real iPhone Safari, real iPhone
+  // Chrome AND desktop Safari, but false in desktop Chrome's device emulator.
+  // normalizeScroll intercepts touch at document level and drives the main
+  // scroller itself, so a nested overflow:auto panel never receives the
+  // gesture: on those browsers the form simply cannot be scrolled, which is
+  // why the lower fields and Submit were unreachable on a real device while
+  // emulation looked fine.
+  //
+  // Fix: suspend the normalizer for exactly as long as the gate is on screen,
+  // then hand it straight back. Same approach gate-qsim.js already uses for
+  // its own lock, and the same one scripts.js uses for the consent panel.
+  let normalizerOff = null;
+
+  const suspendNormalizer = () => {
+    if (normalizerOff) return;
+    try {
+      const n = ScrollTrigger.normalizeScroll();
+      if (n && typeof n.disable === 'function') {
+        n.disable();
+        normalizerOff = n;
+        log('normalizeScroll suspended while the gate is open');
+      }
+    } catch (_) { /* GSAP absent or no normalizer active — nothing to do */ }
+  };
+
+  const restoreNormalizer = () => {
+    if (!normalizerOff) return;
+    try { normalizerOff.enable(); } catch (_) { /* ignore */ }
+    normalizerOff = null;
+    log('normalizeScroll restored');
+  };
+
+  // gate.js flips data-qs-gate-visible, and finally sets display:none on unlock.
+  const gateOnScreen = () => gate.dataset.qsGateVisible === 'true' && gate.style.display !== 'none';
+  const syncNormalizer = () => { if (gateOnScreen()) suspendNormalizer(); else restoreNormalizer(); };
+
+  syncNormalizer();
+  const gateObserver = new MutationObserver(syncNormalizer);
+  gateObserver.observe(gate, { attributes: true, attributeFilter: ['data-qs-gate-visible', 'style'] });
+
   // ---- unlock ---------------------------------------------------------------
   // Hand control back to gate.js via the signal it already listens for.
   // Dispatching `submit` on a detached form fires the event WITHOUT submitting.
   const unlock = () => {
     if (unlocked) return;
     unlocked = true;
+    gateObserver.disconnect();
+    restoreNormalizer();
     releaseExtraDownloads();
     const dummy = document.createElement('form');
     dummy.setAttribute('qs-gate-unlock', '');

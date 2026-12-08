@@ -75,7 +75,7 @@ import {functionHubspotQsimGate} from './modules/interactive/gate-hubspot-qsim.j
 
 
 document.addEventListener("DOMContentLoaded", function () {
-  console.log("## QSIM gate V1 ##"); // ADD THIS LINE
+  console.log("## QSIM gate V2 ##"); // ADD THIS LINE
 
   gsap.registerPlugin(
     ScrollTrigger,
