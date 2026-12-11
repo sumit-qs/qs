@@ -72,10 +72,11 @@ import { functionQsimGate } from "./modules/interactive/gate-qsim.js";
 import { functionHubspotGate } from './modules/interactive/gate-hubspot.js';
 import { functionUtmCapture } from './modules/hubspot/utm-capture.js';
 import {functionHubspotQsimGate} from './modules/interactive/gate-hubspot-qsim.js';
+import { initLogoMarquee } from './modules/interactive/logo-marquee.js';
 
 
 document.addEventListener("DOMContentLoaded", function () {
-  console.log("## QSIM gate V2 ##"); // ADD THIS LINE
+  console.log("## QS LOGO MARQUEE ##"); // ADD THIS LINE
 
   gsap.registerPlugin(
     ScrollTrigger,
@@ -256,6 +257,7 @@ document.addEventListener("DOMContentLoaded", function () {
   functionHubspotQsimGate();
   functionHubspotGate();
   functionUtmCapture();
+  initLogoMarquee();
   
   }
 });
